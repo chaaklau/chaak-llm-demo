@@ -1,0 +1,9 @@
+{
+  "datasets": [
+    {
+      "id": "mini-english-toy",
+      "title": "Mini English Toy Corpus",
+      "path": "./data/mini-english-toy.json"
+    }
+  ]
+}

@@ -1,0 +1,494 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="A 15-minute browser slide deck explaining large language models as statistical next-token generators with an interactive small transformer demo.">
+    <title>LLMs in 15 Minutes</title>
+    <link rel="stylesheet" href="./styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
+    <script type="module" src="./src/main.js?v=20260522o"></script>
+  </head>
+  <body>
+    <button id="indexToggle" class="index-toggle" type="button" aria-controls="slideIndex" aria-expanded="false">Index</button>
+    <aside id="slideIndex" class="slide-index" aria-label="Slide index" hidden>
+      <div class="index-heading">
+        <strong>Slides</strong>
+        <button id="indexClose" type="button" aria-label="Close slide index">x</button>
+      </div>
+      <ol id="slideIndexList"></ol>
+    </aside>
+
+    <main class="slide-deck" aria-live="polite">
+      <section class="slide cover-slide is-active" data-title="Opening" data-section="Opening" aria-labelledby="coverTitle">
+        <div class="identity-top">
+          <span>2025-26</span>
+          <img src="./assets/eduhk-logo.png" alt="The Education University of Hong Kong">
+        </div>
+        <div class="cover-copy">
+          <p class="cover-meta">LIN3076 Computational Linguistics | ESDC Core Course Taster</p>
+          <h1 id="coverTitle">Large Language Models in 15 Minutes</h1>
+          <h2>Why the black box is statistical, useful, and limited</h2>
+          <p class="presenter">Chaak-ming Lau<br><span>The Education University of Hong Kong</span></p>
+          <p class="build-credit">Prepared with assistance from GPT Codex 5.5.</p>
+        </div>
+        <img class="lml-logo" src="./assets/lml-logo.png" alt="Linguistics and Modern Language Studies">
+      </section>
+
+      <section class="slide statement-slide" data-title="Why Now" data-section="Opening" aria-labelledby="whyTitle">
+        <div class="slide-header">
+          <p class="eyebrow">Why this matters</p>
+          <h2 id="whyTitle">LLMs are dangerously useful.</h2>
+        </div>
+        <div class="big-claim reveal">
+          <p>Fluent, flexible, persuasive.</p>
+        </div>
+        <ul class="headline-list">
+          <li class="reveal">Useful surface</li>
+          <li class="reveal">Hidden mechanism</li>
+          <li class="reveal">New literacy</li>
+        </ul>
+      </section>
+
+      <section class="slide" data-title="Goal" data-section="Map" aria-labelledby="goalTitle">
+        <div class="slide-header">
+          <p class="eyebrow">Today&apos;s goal</p>
+          <h2 id="goalTitle">See the generative core.</h2>
+        </div>
+        <div class="ilo-grid">
+          <div class="reveal">
+            <strong>1</strong>
+            <span>Statistical learning</span>
+          </div>
+          <div class="reveal">
+            <strong>2</strong>
+            <span>N-gram vs attention</span>
+          </div>
+          <div class="reveal">
+            <strong>3</strong>
+            <span>Inference and limits</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="slide statement-slide" data-title="Next Token" data-section="Core idea" aria-labelledby="nextTokenTitle">
+        <div class="slide-header">
+          <p class="eyebrow">Core idea</p>
+          <h2 id="nextTokenTitle">Imagine writing an essay one word at a time.</h2>
+        </div>
+        <div class="sentence-builder reveal" aria-label="Next token writing analogy">
+          <span>First word</span>
+          <span>next word</span>
+          <span>next word</span>
+          <span>...</span>
+          <span>natural ending</span>
+        </div>
+        <div class="big-claim reveal">
+          <p>Rank the next token.</p>
+        </div>
+      </section>
+
+      <section class="slide" data-title="Probability" data-section="Core idea" aria-labelledby="probTitle">
+        <div class="slide-header">
+          <p class="eyebrow">Language memory</p>
+          <h2 id="probTitle">A familiar phrase already gives you a prediction.</h2>
+        </div>
+        <div class="phrase-grid">
+          <div class="phrase-card reveal">
+            <span>to whom it may</span>
+            <strong>concern</strong>
+          </div>
+          <div class="phrase-card reveal">
+            <span>This is something we can rely</span>
+            <strong>on</strong>
+          </div>
+        </div>
+        <p class="slide-note reveal">Familiar language becomes expectation.</p>
+      </section>
+
+      <section class="slide" data-title="Toy Language" data-section="Demo setup" aria-labelledby="toyLanguageTitle">
+        <div class="slide-header">
+          <p class="eyebrow">Mini corpus</p>
+          <h2 id="toyLanguageTitle">A tiny language with three first words.</h2>
+        </div>
+        <div class="toy-language-layout">
+          <section class="panel reveal">
+            <div class="panel-heading">
+              <h3>Only these sentence starts</h3>
+              <span id="toyCorpusStats" class="metric-pill">-</span>
+            </div>
+            <div id="toyFirstTokens" class="front-token-grid" aria-label="First-token counts"></div>
+          </section>
+          <section class="panel reveal">
+            <div class="panel-heading">
+              <h3>Training sentences</h3>
+            </div>
+            <ol id="toySentencePreview" class="toy-sentence-list"></ol>
+          </section>
+        </div>
+        <p class="slide-note reveal">The patterns are deliberately small enough to inspect.</p>
+      </section>
+
+      <section class="slide" data-title="N-gram" data-section="Model 1" aria-labelledby="ngramTitle">
+        <div class="slide-header">
+          <p class="eyebrow">Naive statistical model</p>
+          <h2 id="ngramTitle">An n-gram model turns sentences into a lookup table.</h2>
+        </div>
+        <div class="ngram-demo-layout">
+          <section class="panel reveal">
+            <div class="panel-heading">
+              <h3>Fixed core sentences with <code>let's</code></h3>
+              <span class="metric-pill">Always included</span>
+            </div>
+            <ol id="letsSentenceList" class="lets-sentence-list"></ol>
+          </section>
+          <section class="panel reveal ngram-tree-panel">
+            <div class="panel-heading">
+              <h3>The lookup table only sees <code>let's</code></h3>
+              <span class="metric-pill">One row</span>
+            </div>
+            <canvas id="transitionChart" class="wide-canvas tree-canvas" aria-label="N-gram tree from let's to observed next words"></canvas>
+          </section>
+        </div>
+        <span id="bigramTop" hidden>-</span>
+        <canvas id="bigramChart" hidden aria-hidden="true"></canvas>
+        <p id="bigramNote" hidden></p>
+        <div id="bigramEvidence" class="count-strip" hidden aria-hidden="true"></div>
+      </section>
+
+      <section class="slide statement-slide" data-title="N-gram Limit" data-section="Model 1" aria-labelledby="ngramLimitTitle">
+        <div class="slide-header">
+          <p class="eyebrow">The first limitation</p>
+          <h2 id="ngramLimitTitle">Sometimes the first word controls a later word.</h2>
+        </div>
+        <div class="distance-contrast">
+          <div class="distance-card reveal">
+            <p class="sentence-strip">
+              <span class="anchor-token">Jayden,</span>
+              <span>let's</span>
+              <span>drink</span>
+              <span>more</span>
+              <span class="target-token">water</span>
+            </p>
+            <div class="distance-rule"><span></span><strong>4 words apart</strong></div>
+          </div>
+          <div class="distance-card reveal">
+            <p class="sentence-strip">
+              <span class="anchor-token">Jayden,</span>
+              <span>don't</span>
+              <span>drink</span>
+              <span class="target-token crimson">alcohol</span>
+            </p>
+            <div class="distance-rule shorter"><span></span><strong>3 words apart</strong></div>
+          </div>
+        </div>
+        <p class="slide-note reveal">A local table can lose the subject before the drink appears.</p>
+      </section>
+
+      <section class="slide" data-title="Training" data-section="Training" aria-labelledby="trainingIdeaTitle">
+        <div class="slide-header">
+          <p class="eyebrow">Machine learning</p>
+          <h2 id="trainingIdeaTitle">Machine learning adjusts numbers after mistakes.</h2>
+        </div>
+        <div class="concept-grid">
+          <div class="concept-card reveal">
+            <strong>Embeddings</strong>
+            <span>Tokens as numbers</span>
+          </div>
+          <div class="concept-card reveal">
+            <strong>Prediction</strong>
+            <span>Next-token guess</span>
+          </div>
+          <div class="concept-card reveal">
+            <strong>Update</strong>
+            <span>Numbers move</span>
+          </div>
+        </div>
+        <p class="slide-note reveal">No grammar book; matrices move.</p>
+      </section>
+
+      <section class="slide" data-title="Transformer" data-section="Model 2" aria-labelledby="transformerIdeaTitle">
+        <div class="slide-header">
+          <p class="eyebrow">Transformer</p>
+          <h2 id="transformerIdeaTitle">Attention uses earlier context.</h2>
+        </div>
+        <section class="transformer-structure-stage reveal">
+          <figure class="standard-structure-figure">
+            <img class="paper-architecture-img" src="https://upload.wikimedia.org/wikipedia/commons/8/8f/The-Transformer-model-architecture.png" alt="Transformer architecture diagram from Attention Is All You Need">
+            <figcaption>Transformer architecture figure, cited to Vaswani et al. (2017), <a href="https://doi.org/10.48550/arxiv.1706.03762">Attention Is All You Need</a>.</figcaption>
+          </figure>
+          <aside class="demo-stat-card" aria-label="Our classroom transformer architecture">
+            <h3>Our demo</h3>
+            <span id="parameterCount" class="metric-pill">- parameters</span>
+            <dl id="modelFacts" class="param-facts model-stat-box"></dl>
+            <p>1 causal attention head</p>
+            <p>Implemented with <a href="https://github.com/tensorflow/tfjs">TensorFlow.js</a>.</p>
+          </aside>
+          <table class="param-table" hidden aria-hidden="true">
+            <thead>
+              <tr>
+                <th scope="col">Part</th>
+                <th scope="col">Shape</th>
+                <th scope="col">Parameters</th>
+              </tr>
+            </thead>
+            <tbody id="parameterTable"></tbody>
+          </table>
+        </section>
+      </section>
+
+      <section class="slide" data-title="Interactive Training" data-section="Training" aria-labelledby="trainingTitle">
+        <div class="slide-header">
+          <p class="eyebrow">Training visual</p>
+          <h2 id="trainingTitle">Watch 940 parameters move.</h2>
+        </div>
+        <section class="panel training-control-panel">
+          <div class="panel-heading">
+            <div>
+              <p class="panel-kicker">Classroom rhythm</p>
+              <h3>Small steps</h3>
+            </div>
+            <div class="metric-cluster">
+              <span id="stepMetric" class="metric-pill">Step 0</span>
+              <span id="lossMetric" class="metric-pill">Loss -</span>
+              <span id="fitMetric" class="metric-pill">Fit -</span>
+            </div>
+          </div>
+          <p class="concept-line"><button type="button" class="glossary-term" data-definition="In this demo, one step means the model sees all training examples once, computes prediction errors, and updates the 940 learned parameters once.">One step</button>: one pass plus one update.</p>
+          <div class="button-row" role="group" aria-label="Training step controls">
+            <button id="stepBtn" type="button">Add 1 step</button>
+            <button id="burstBtn" type="button" class="primary">Add 5 steps</button>
+          </div>
+        </section>
+        <div class="slide-two-col wide-left">
+          <section class="panel reveal">
+            <div class="panel-heading">
+              <h3>Loss and token fit</h3>
+            </div>
+            <canvas id="trainingChart" class="wide-canvas" aria-label="Training loss and token fit"></canvas>
+          </section>
+          <section class="panel reveal">
+            <div class="panel-heading">
+              <h3 id="movementTitle">Parameter movement heatmap</h3>
+            </div>
+            <canvas id="movementChart" class="wide-canvas heatmap-canvas" aria-label="Transformer parameter movement heatmap"></canvas>
+          </section>
+        </div>
+      </section>
+
+      <section class="slide" data-title="Transformer Generation" data-section="Model 2" aria-labelledby="transformerGenerationTitle">
+        <div class="slide-header">
+          <p class="eyebrow">Transformer demo</p>
+          <h2 id="transformerGenerationTitle">Withheld start: can it combine patterns?</h2>
+        </div>
+        <section class="panel training-control-panel">
+          <div class="panel-heading">
+            <div>
+              <p class="panel-kicker">Withheld start</p>
+              <h3><code id="checkpointPrompt">Jayden, let's</code></h3>
+            </div>
+            <span id="checkpointStatus" class="metric-pill">Step 0</span>
+          </div>
+          <p class="concept-line"><span id="checkpointCorpusStatus">Corpus starts: 0</span></p>
+          <div class="button-row" role="group" aria-label="Transformer checkpoint controls">
+            <button id="checkpointTrainBtn" type="button" class="primary">Train to step 5</button>
+          </div>
+        </section>
+        <div id="checkpointGrid" class="checkpoint-grid" aria-label="Transformer generated sentences at checkpoints"></div>
+      </section>
+
+      <section class="slide" data-title="Scale" data-section="Scale" aria-labelledby="scaleTitle">
+        <div class="slide-header">
+          <p class="eyebrow">Scale</p>
+          <h2 id="scaleTitle">From a grain of sand to a galaxy of weights.</h2>
+        </div>
+        <div class="scale-photo-grid reveal" aria-label="Parameter scale metaphor">
+          <figure class="scale-photo-card sand-photo">
+            <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/c/cd/Zand_close-up.JPG/1280px-Zand_close-up.JPG" alt="Close-up photograph of sand grains">
+            <figcaption><strong>940</strong><span>our classroom model</span><small>Sand photo: Alf van Beem, CC0, Wikimedia Commons</small></figcaption>
+          </figure>
+          <figure class="scale-photo-card galaxy-photo">
+            <img src="https://assets.science.nasa.gov/dynamicimage/assets/science/missions/hubble/releases/1996/01/STScI-01EVTAT7291D1ETQJ1BD5H2BRT.tif?crop=faces%2Cfocalpoint&amp;fit=clip&amp;h=900&amp;w=920" alt="Hubble Deep Field galaxy image">
+            <figcaption><strong>100B+</strong><span>frontier-scale parameter counts</span><small>Hubble Deep Field: R. Williams, HDF Team and NASA</small></figcaption>
+          </figure>
+        </div>
+        <div class="scale-steps reveal" aria-label="Parameter scale steps">
+          <span>1K</span>
+          <span>1M</span>
+          <span>1B</span>
+          <span>100B+</span>
+        </div>
+        <p class="slide-note scale-note reveal">Orders of magnitude.</p>
+      </section>
+
+      <section class="slide" data-title="Guardrails" data-section="Product layer" aria-labelledby="guardrailsTitle">
+        <div class="slide-header">
+          <p class="eyebrow">Product layer</p>
+          <h2 id="guardrailsTitle">Guardrails wrap the generator; they do not replace it.</h2>
+        </div>
+        <div class="guardrail-stack reveal" aria-label="LLM product layers">
+          <span>User prompt</span>
+          <span>System instructions</span>
+          <span>Retrieved evidence / tools</span>
+          <span class="core-layer">Generative core</span>
+          <span>Safety filters</span>
+          <span>Final answer</span>
+        </div>
+        <ul class="closing-bullets compact-list">
+          <li class="reveal">Guardrails can steer style, refusal, citation, and tool use.</li>
+          <li class="reveal">They can add evidence into the context window.</li>
+          <li class="reveal">They cannot make fluency the same thing as truth.</li>
+        </ul>
+      </section>
+
+      <section class="slide" data-title="Closing" data-section="Close" aria-labelledby="closingTitle">
+        <div class="slide-header">
+          <p class="eyebrow">So what should students learn?</p>
+          <h2 id="closingTitle">Your future value is not just knowing the next word.</h2>
+        </div>
+        <ul class="closing-bullets">
+          <li class="reveal"><strong>Evidence:</strong> ask what supports a fluent answer.</li>
+          <li class="reveal"><strong>Judgment:</strong> decide when prediction is not enough.</li>
+          <li class="reveal"><strong>Design:</strong> shape tasks, prompts, data, and checks.</li>
+          <li class="reveal"><strong>Responsibility:</strong> know when a person must stay accountable.</li>
+        </ul>
+        <section class="panel acknowledgement-panel reveal">
+          <div class="panel-heading">
+            <h3>Acknowledgement</h3>
+          </div>
+          <p class="reference-line">The mini corpus is artificial and used only to make the mechanism visible.</p>
+          <p class="reference-line"><a href="https://github.com/tensorflow/tfjs">TensorFlow.js</a> browser library</p>
+        </section>
+      </section>
+
+      <section class="slide" data-title="Mini Language" data-section="Optional demo" data-backup="true" aria-labelledby="miniTitle">
+        <div class="slide-header">
+          <p class="eyebrow">Optional demo</p>
+          <h2 id="miniTitle">A tiny language makes the mechanism visible.</h2>
+        </div>
+        <section class="panel setup-panel reveal" aria-labelledby="setupTitle">
+          <div class="panel-heading">
+            <div>
+              <p class="panel-kicker">Live setup</p>
+              <h3 id="setupTitle">Choose the data and the sentence start</h3>
+            </div>
+            <span class="metric-pill" id="runtimeStatus">Loading</span>
+          </div>
+          <div class="setup-grid">
+            <label>
+              <span>Dataset</span>
+              <select id="datasetSelect"></select>
+            </label>
+            <label>
+              <span>Start pattern</span>
+              <select id="promptSelect"></select>
+            </label>
+            <div class="button-row" role="group" aria-label="Model setup controls">
+              <button id="resetBtn" type="button">Reset models</button>
+            </div>
+          </div>
+        </section>
+        <section class="panel corpus-panel compact-corpus reveal">
+          <div class="panel-heading">
+            <div>
+              <p class="panel-kicker">Training data</p>
+              <h3>Only 20 tokens, 60 short sentences</h3>
+            </div>
+            <span id="sentenceCount" class="metric-pill">0 sentences</span>
+          </div>
+          <p id="datasetDescription" class="muted"></p>
+          <p class="concept-line">A <button type="button" class="glossary-term" data-definition="The text collection a language model is allowed to learn from. In this demo, the corpus is deliberately tiny so we can inspect it.">corpus</button> is the evidence available to the model.</p>
+          <div id="vocabChips" class="chips" aria-label="Vocabulary"></div>
+          <ol id="corpusList" class="corpus-list slide-corpus"></ol>
+        </section>
+      </section>
+
+      <section class="slide" data-title="Generation" data-section="Optional demo" data-backup="true" aria-labelledby="generationTitle">
+        <div class="slide-header">
+          <p class="eyebrow">Optional demo</p>
+          <h2 id="generationTitle">Generation ranks the next word again and again.</h2>
+        </div>
+        <section class="panel compact-panel reveal">
+          <div class="panel-heading">
+            <h3>Transformer next token from selected start</h3>
+            <span id="transformerTop" class="metric-pill">-</span>
+          </div>
+          <canvas id="transformerChart" class="chart-canvas shallow-chart" aria-label="Transformer prediction probabilities"></canvas>
+          <p id="transformerNote" class="muted"></p>
+        </section>
+        <section class="panel generation-panel reveal">
+          <div class="panel-heading">
+            <h3>Ten sentences from each model</h3>
+            <span id="generationNote" class="metric-pill">Sampled from the same starts</span>
+          </div>
+          <div class="generated-grid">
+            <div class="generated-column">
+              <div class="generated-heading">
+                <strong>Bigram model</strong>
+                <span id="bigramGeneratedSummary">-</span>
+              </div>
+              <ol id="bigramGeneratedList" class="generated-list"></ol>
+            </div>
+            <div class="generated-column">
+              <div class="generated-heading">
+                <strong>Small transformer</strong>
+                <span id="transformerGeneratedSummary">-</span>
+              </div>
+              <ol id="transformerGeneratedList" class="generated-list"></ol>
+            </div>
+          </div>
+        </section>
+      </section>
+
+      <section class="slide" data-title="Support Check" data-section="Optional demo" data-backup="true" aria-labelledby="hallucinationTitle">
+        <div class="slide-header">
+          <p class="eyebrow">Optional demo</p>
+          <h2 id="hallucinationTitle">Fluency is not the same as support.</h2>
+        </div>
+        <div class="statement-stage">
+          <ul id="statementList" class="statement-list"></ul>
+          <div class="callout reveal">
+            <strong>Support check</strong>
+            <p>Seen, inferred, or unsupported?</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="slide" data-title="Attention Probe" data-section="Optional demo" data-backup="true" aria-labelledby="attentionTitle">
+        <div class="slide-header">
+          <p class="eyebrow">Optional demo</p>
+          <h2 id="attentionTitle">Attention is a clue, not a full explanation.</h2>
+        </div>
+        <div class="slide-two-col">
+          <section class="panel reveal">
+            <div class="panel-heading">
+              <h3>Final-token context weights</h3>
+            </div>
+            <canvas id="attentionChart" class="attention-canvas" aria-label="Attention weights for the selected prompt"></canvas>
+          </section>
+          <section class="panel reveal">
+            <div class="panel-heading">
+              <h3>Occlusion check</h3>
+              <span id="occlusionTarget" class="metric-pill">-</span>
+            </div>
+            <p class="concept-line">Hide one earlier token. If the target probability drops, that token mattered for this guess.</p>
+            <ul id="occlusionList" class="occlusion-list"></ul>
+          </section>
+        </div>
+      </section>
+    </main>
+
+    <div id="glossaryPopup" class="glossary-popup" role="tooltip" hidden></div>
+
+    <div class="occasion-bar">
+      <span>LIN3076 Computational Linguistics | ESDC Core Course Taster | EdUHK | 2025-26</span>
+      <span id="slideSectionLabel">Opening</span>
+    </div>
+
+    <nav class="deck-nav" aria-label="Slide navigation">
+      <button id="prevSlideBtn" type="button" aria-label="Previous slide">‹</button>
+      <span id="slideCounter">1 / 15</span>
+      <button id="nextSlideBtn" type="button" aria-label="Next slide">›</button>
+    </nav>
+  </body>
+</html>
